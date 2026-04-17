@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cronómetro PRO</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #111;
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100dvh;
+      margin: 0;
+    }
+
+    .cronometro {
+      text-align: center;
+      background: #222;
+      padding: 20px;
+      border-radius: 15px;
+      width: 90%;
+      max-width: 320px;
+    }
+
+    .tiempo {
+      font-size: 32px;
+      margin-bottom: 15px;
+    }
+
+    button {
+      padding: 10px;
+      margin: 4px;
+      font-size: 14px;
+      border: none;
+      border-radius: 8px;
+      width: 80%;
+    }
+
+    .start { background: #28a745; color: white; }
+    .pause { background: #ffc107; }
+    .reset { background: #dc3545; color: white; }
+    .lap   { background: #007bff; color: white; }
+
+    .vueltas {
+      margin-top: 15px;
+      max-height: 150px;
+      overflow-y: auto;
+      text-align: left;
+      font-size: 14px;
+    }
+
+    .vueltas div {
+      padding: 5px;
+      border-bottom: 1px solid #444;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="cronometro">
+    <div class="tiempo" id="display">00:00:00.00</div>
+
+    <button class="start" id="startBtn">Iniciar</button>
+    <button class="pause" id="pauseBtn">Pausar</button>
+    <button class="reset" id="resetBtn">Reiniciar</button>
+    <button class="lap" id="lapBtn">Vuelta</button>
+
+    <div class="vueltas" id="laps"></div>
+  </div>
+
+  <script>
+    let ms = 0;
+    let segundos = 0;
+    let minutos = 0;
+    let horas = 0;
+    let intervalo = null;
+    let contadorVueltas = 1;
+
+    function sonar() {
+      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+      osc.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.1);
+    }
+
+    function formatoTiempo() {
+      let h = horas.toString().padStart(2, "0");
+      let m = minutos.toString().padStart(2, "0");
+      let s = segundos.toString().padStart(2, "0");
+      let mil = ms.toString().padStart(2, "0");
+      return `${h}:${m}:${s}.${mil}`;
+    }
+
+    function actualizarDisplay() {
+      document.getElementById("display").textContent = formatoTiempo();
+    }
+
+    function contarTiempo() {
+      ms++;
+
+      if (ms === 100) {
+        ms = 0;
+        segundos++;
+
+        if (segundos % 10 === 0) {
+          sonar();
+        }
+      }
+
+      if (segundos === 60) {
+        segundos = 0;
+        minutos++;
+      }
+
+      if (minutos === 60) {
+        minutos = 0;
+        horas++;
+      }
+
+      actualizarDisplay();
+    }
+
+    function iniciar() {
+      if (intervalo === null) {
+        intervalo = setInterval(contarTiempo, 10);
+      }
+    }
+
+    function pausar() {
+      clearInterval(intervalo);
+      intervalo = null;
+    }
+
+    function reiniciar() {
+      pausar();
+      ms = 0;
+      segundos = 0;
+      minutos = 0;
+      horas = 0;
+      contadorVueltas = 1;
+      document.getElementById("laps").innerHTML = "";
+      actualizarDisplay();
+    }
+
+    function guardarVuelta() {
+      if (intervalo !== null) {
+        const lista = document.getElementById("laps");
+        const item = document.createElement("div");
+        item.textContent = `Vuelta ${contadorVueltas}: ${formatoTiempo()}`;
+        lista.prepend(item); // última vuelta arriba
+        contadorVueltas++;
+      }
+    }
+
+    document.getElementById("startBtn").addEventListener("click", iniciar);
+    document.getElementById("pauseBtn").addEventListener("click", pausar);
+    document.getElementById("resetBtn").addEventListener("click", reiniciar);
+    document.getElementById("lapBtn").addEventListener("click", guardarVuelta);
+  </script>
+
+</body>
+</html>
